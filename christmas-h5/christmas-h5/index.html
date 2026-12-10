@@ -6,6 +6,9 @@
   文件构成：index.html 单文件自包含（二维码库已内嵌在文件内，保留其版权注释；
   assets/qrcode.js 仅为该库的上游副本留档，页面不再加载它，部署时不需要带上）。
   部署方式：只传 index.html 一个文件到任意静态托管即可，无后端、无数据库。
+  v1.7.1：手机端优化——买家页字号改按宽高双限（此前只按高度，竖屏手机上
+  Merry Christmas 被撑到折两行、祝福压住树身大半）；无手写体的安卓/微信
+  自动改衬线斜体；雪花/星点改细、月亮改弯月、光晕收一档让夜空更深。
   v1.7.0：去重扩容到 60 款——NO.16–39 中与已有款撞脸的 11 款（冰蓝/粉/紫同色系
   重复）在原编号位换成碧湖、奶白红、铜棕、柠檬、午夜银蓝、祖母绿、珊瑚、玫瑰金、
   梅紫、墨金、靛蓝等新设计，编号不变、已售链接不串款；再追加 NO.40–60 共 21 款。
@@ -38,6 +41,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#07122e" />
 <link rel="icon" href="data:," />
 <title>圣诞树 H5</title>
 <style>
@@ -107,12 +111,14 @@
     aspect-ratio: 3/4.35; background:#0a1738; max-height:min(82vh,760px); margin:0 auto; width:100%;
   }
   @media (max-width:860px){ .stage{ max-height:none; } }
-  .stage canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; cursor:pointer; }
+  .stage canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; cursor:pointer;
+    touch-action:manipulation; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
   /* 祝福文字不垫矩形底板：全宽羽化雾面（椭圆径向渐变四边淡出 + 底部轻渐变），
      宽屏/雪地上都没有硬边；可读性靠雾面中心浓度和文字阴影。不要给这里加 max-width，
      限宽会让渐变在画面中间露出左右直边（v1.3.1 修的就是这个）。 */
   .stage-text{
-    position:absolute; left:0; right:0; bottom:0; padding:72px 24px 24px; text-align:center;
+    position:absolute; left:0; right:0; bottom:0; padding:56px 20px 22px; text-align:center;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
     background:
       radial-gradient(ellipse 58% 62% at 50% 82%, var(--text-pool, rgba(0,0,0,0)) 0%, rgba(0,0,0,0) 68%),
       radial-gradient(ellipse 62% 68% at 50% 66%, rgba(3,8,24,.46) 0%, rgba(3,8,24,.26) 52%, rgba(3,8,24,0) 76%),
@@ -124,25 +130,30 @@
      这里的兜底值是无脚本/首帧前的静态金色。 */
   .stage-text .merry{
     font-family:var(--font-script); font-weight:400;
-    font-size:clamp(28px,6.8vw,38px); line-height:1.15; letter-spacing:.01em;
+    font-size:clamp(26px,6.4vw,38px); line-height:1.15; letter-spacing:.01em; white-space:nowrap;
     color:var(--merry-color, var(--gold2));
     text-shadow:var(--merry-shadow, 0 0 12px rgba(238,194,94,.45), 0 1px 8px rgba(0,0,0,.7));
   }
   .stage-text .to{
-    margin-top:10px; font-size:13.5px; font-weight:500;
-    letter-spacing:.22em; color:var(--to-color, rgba(255,246,227,.92));
+    margin-top:8px; font-size:13px; font-weight:500;
+    letter-spacing:.16em; color:var(--to-color, rgba(255,246,227,.92));
     text-shadow:var(--meta-shadow, 0 1px 3px rgba(2,6,18,.85), 0 2px 14px rgba(2,6,18,.65));
   }
   .stage-text .blessing{
     margin-top:6px; font-family:var(--font-serif); font-weight:500;
-    font-size:clamp(19px,5vw,24px); line-height:1.65; letter-spacing:.05em;
+    font-size:clamp(17px,4.6vw,23px); line-height:1.6; letter-spacing:.04em; text-wrap:balance;
     color:var(--blessing-color, #fff6e3);
     text-shadow:var(--blessing-shadow, 0 1px 3px rgba(2,6,18,.85), 0 2px 14px rgba(2,6,18,.65));
   }
   .stage-text .from{
-    margin-top:8px; font-size:12.5px; letter-spacing:.22em;
+    margin-top:7px; font-size:12.5px; letter-spacing:.16em;
     color:var(--from-color, rgba(242,212,146,.9));
     text-shadow:var(--meta-shadow, 0 1px 3px rgba(2,6,18,.85), 0 2px 14px rgba(2,6,18,.65));
+  }
+  /* 安卓/微信没有系统手写体时 JS 会加 .no-script：改衬线斜体，
+     免得 Merry Christmas 退化成粗黑体贴在画面上 */
+  .stage-text.no-script .merry{
+    font-family:Georgia,"Noto Serif","Times New Roman",serif; font-style:italic; letter-spacing:.03em;
   }
   .tap-hint{
     position:absolute; top:16px; left:50%; transform:translateX(-50%);
@@ -298,13 +309,16 @@
   }
   body.single .stage-text{
     /* 背景全宽铺满（无硬边），只限制文字本身的行宽 */
-    padding:96px 24px calc(30px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:64px 20px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
   }
   body.single .stage-text > div{ max-width:920px; margin-left:auto; margin-right:auto; }
-  body.single .stage-text .merry{ font-size:clamp(34px,6vh,56px); }
-  body.single .stage-text .to{ font-size:clamp(14px,2vh,17px); }
-  body.single .stage-text .blessing{ font-size:clamp(20px,3.2vh,29px); }
-  body.single .stage-text .from{ font-size:clamp(12.5px,1.8vh,15px); }
+  /* 字号必须宽高双限：只按 vh 算时，竖屏手机又高又窄，字会被撑爆折行、
+     压住树身大半（v1.7.1 修的就是这个）。min(vw,vh) 让手机上字随宽度走、
+     宽屏上随高度封顶。 */
+  body.single .stage-text .merry{ font-size:clamp(26px,min(9.2vw,5.4vh),54px); }
+  body.single .stage-text .to{ font-size:clamp(12.5px,min(3.6vw,1.9vh),16.5px); }
+  body.single .stage-text .blessing{ font-size:clamp(16.5px,min(4.9vw,2.8vh),27px); }
+  body.single .stage-text .from{ font-size:clamp(12px,min(3.3vw,1.7vh),15px); }
   @media (prefers-reduced-motion: reduce){
     .bulb,.tap-hint,body::before{ animation:none; }
   }
@@ -2735,7 +2749,7 @@ var qrcode = function() {
 
 /* ---------- ① 配置区（日常运维只改这里） ---------- */
 const APP_CONFIG = {
-  version: "1.7.0",        /* 每次发布新版升一位，会拼进新生成的买家链接防旧缓存 */
+  version: "1.7.1",        /* 每次发布新版升一位，会拼进新生成的买家链接防旧缓存 */
   protocol: 1,             /* 交付链接协议版本，改 d 编码方式时才升，并保留旧解析 */
   features: {              /* 功能开关：关掉即隐藏对应入口，不用删代码 */
     music: true,           /* 圣诞音乐按钮 */
@@ -3156,12 +3170,12 @@ function drawTree(ctx,w,h,idx,opts){
 
   /* halo behind tree: 本款光晕（宽）+ 暖金光芯（窄），随点亮漫开 */
   const halo = ctx.createRadialGradient(g.cx,h*0.44,10,g.cx,h*0.44,Math.max(w,h)*0.62);
-  halo.addColorStop(0, hexA(v.glow, 0.27*lit+0.04));
-  halo.addColorStop(0.55, hexA(v.glow, 0.10*lit+0.015));
+  halo.addColorStop(0, hexA(v.glow, 0.21*lit+0.03));
+  halo.addColorStop(0.55, hexA(v.glow, 0.08*lit+0.012));
   halo.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = halo; ctx.fillRect(0,0,w,h);
   const warm = ctx.createRadialGradient(g.cx,h*0.52,10,g.cx,h*0.52,w*0.48);
-  warm.addColorStop(0, hexA("#ffb45c", 0.17*lit));
+  warm.addColorStop(0, hexA("#ffb45c", 0.13*lit));
   warm.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = warm; ctx.fillRect(0,0,w,h);
 
@@ -3170,7 +3184,7 @@ function drawTree(ctx,w,h,idx,opts){
     const tw = 0.45 + 0.55*Math.abs(Math.sin(time*0.0012 + s2.ph));
     ctx.globalAlpha = tw*0.9*(1-s2.y*0.45);
     ctx.fillStyle = s2.ph<2 ? "#ffffff" : (s2.ph<4.2 ? "#ffe9b0" : "#cfe4ff");
-    ctx.beginPath(); ctx.arc(s2.x*w, s2.y*h, s2.r*u*0.42, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(s2.x*w, s2.y*h, s2.r*u*0.30, 0, 6.29); ctx.fill();
   }
   ctx.globalAlpha = 1;
 
@@ -3182,7 +3196,8 @@ function drawTree(ctx,w,h,idx,opts){
   ctx.fillStyle="#fff3cf";
   ctx.beginPath();
   ctx.arc(mx,my,mr,Math.PI*0.32,Math.PI*1.68,false);
-  ctx.quadraticCurveTo(mx+mr*0.55,my,mx+mr*Math.cos(Math.PI*0.32),my+mr*Math.sin(Math.PI*0.32));
+  /* 内弧向内凹才是弯月；控制点在圆心右侧会画成半圆 D 形 */
+  ctx.quadraticCurveTo(mx-mr*0.28,my,mx+mr*Math.cos(Math.PI*0.32),my+mr*Math.sin(Math.PI*0.32));
   ctx.closePath(); ctx.fill();
 
   /* distant hills: 两层远山剪影拉开纵深 */
@@ -3796,7 +3811,7 @@ function drawTree(ctx,w,h,idx,opts){
     ctx.fillStyle="#ffffff";
     for (const f of opts.snow){
       ctx.globalAlpha=f.a;
-      ctx.beginPath(); ctx.arc(f.x*w, f.y*h, f.r*u*0.5, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(f.x*w, f.y*h, f.r*u*0.32, 0, 6.29); ctx.fill();
     }
     ctx.globalAlpha=1;
   }
@@ -3935,6 +3950,22 @@ for (let i=0;i<130;i++) snow.push({x:snowRnd(),y:snowRnd(),r:0.7+snowRnd()*1.9,
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stageText = document.querySelector(".stage-text");
+/* 安卓/微信多半没有系统手写体：量一下候选字体与通用字体的字宽，
+   都量不出差别就说明没有，改衬线斜体（.no-script），别退化成黑体 */
+(function(){
+  try{
+    const c = document.createElement("canvas").getContext("2d");
+    const probe = "Merry Christmas Wig";
+    const widthOf = function(f){ c.font = "72px " + f; return c.measureText(probe).width; };
+    const base = [widthOf("sans-serif"), widthOf("serif"), widthOf("monospace")];
+    const script = ["Snell Roundhand","Apple Chancery","Brush Script MT","Segoe Script","Lucida Handwriting"];
+    const hasScript = script.some(function(f){
+      const w = widthOf('"' + f + '"');
+      return base.every(function(b){ return Math.abs(w-b) > 0.5; });
+    });
+    if (!hasScript) stageText.classList.add("no-script");
+  }catch(e){ /* 量不出来就保持手写体栈，不影响画面 */ }
+})();
 let lastTextLightAt = 0, lastTextLightKey = "";
 /* 文字随灯光：呼吸相位与树上小灯同频 sin(now*0.0035)；熄灯时随 lit 变暗，
    减动效时 pulse 固定、只跟随 lit。每 50ms 更新一次 CSS 变量足够顺滑。 */
@@ -4430,6 +4461,7 @@ function buildSingleSource(){
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#07122e" />
 <link rel="icon" href="data:," />
 <title>圣诞树</title>
 <style>
@@ -4439,12 +4471,14 @@ function buildSingleSource(){
   body { color:#fff6e3; line-height:1.6; -webkit-font-smoothing:antialiased;
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif; }
   .stage { position:fixed; inset:0; }
-  .stage canvas { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:pointer; }
+  .stage canvas { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:pointer;
+    touch-action:manipulation; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
   .stage-text {
     /* 全宽羽化雾面、无矩形底板；只限制文字行宽，宽屏下没有硬边 */
     position:absolute; left:0; right:0; bottom:0;
-    padding:96px 24px calc(30px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:64px 20px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     text-align:center; pointer-events:none; line-height:1.5;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
     background:
       radial-gradient(ellipse 58% 62% at 50% 82%, var(--text-pool, rgba(0,0,0,0)) 0%, rgba(0,0,0,0) 68%),
       radial-gradient(ellipse 62% 68% at 50% 66%, rgba(3,8,24,.46) 0%, rgba(3,8,24,.26) 52%, rgba(3,8,24,0) 76%),
@@ -4454,18 +4488,19 @@ function buildSingleSource(){
   .stage-text > div { max-width:920px; margin-left:auto; margin-right:auto; }
   .merry {
     font-family:"Snell Roundhand","Apple Chancery","Brush Script MT","Segoe Script","Lucida Handwriting",cursive;
-    font-weight:400; font-size:clamp(34px,6vh,56px); line-height:1.15;
+    font-weight:400; font-size:clamp(26px,min(9.2vw,5.4vh),54px); line-height:1.15; white-space:nowrap;
     color:var(--merry-color, #f2d492);
     text-shadow:var(--merry-shadow, 0 0 12px rgba(238,194,94,.45), 0 1px 8px rgba(0,0,0,.7));
   }
-  .to { margin-top:10px; font-size:clamp(14px,2vh,17px); font-weight:500; letter-spacing:.22em; color:var(--to-color, rgba(255,246,227,.92)); text-shadow:var(--meta-shadow, 0 1px 3px rgba(2,6,18,.85), 0 2px 14px rgba(2,6,18,.65)); }
+  .to { margin-top:8px; font-size:clamp(12.5px,min(3.6vw,1.9vh),16.5px); font-weight:500; letter-spacing:.16em; color:var(--to-color, rgba(255,246,227,.92)); text-shadow:var(--meta-shadow, 0 1px 3px rgba(2,6,18,.85), 0 2px 14px rgba(2,6,18,.65)); }
   .blessing {
     margin-top:6px; font-family:"Songti SC","STSong","STZhongsong","SimSun","NSimSun",serif; font-weight:500;
-    font-size:clamp(20px,3.2vh,29px); line-height:1.65; letter-spacing:.05em;
+    font-size:clamp(16.5px,min(4.9vw,2.8vh),27px); line-height:1.6; letter-spacing:.04em; text-wrap:balance;
     color:var(--blessing-color, #fff6e3);
     text-shadow:var(--blessing-shadow, 0 1px 3px rgba(2,6,18,.85), 0 2px 14px rgba(2,6,18,.65));
   }
-  .from { margin-top:8px; font-size:clamp(12.5px,1.8vh,15px); letter-spacing:.22em; color:var(--from-color, rgba(242,212,146,.9)); text-shadow:var(--meta-shadow, 0 1px 3px rgba(2,6,18,.85), 0 2px 14px rgba(2,6,18,.65)); }
+  .from { margin-top:7px; font-size:clamp(12px,min(3.3vw,1.7vh),15px); letter-spacing:.16em; color:var(--from-color, rgba(242,212,146,.9)); text-shadow:var(--meta-shadow, 0 1px 3px rgba(2,6,18,.85), 0 2px 14px rgba(2,6,18,.65)); }
+  .stage-text.no-script .merry { font-family:Georgia,"Noto Serif","Times New Roman",serif; font-style:italic; letter-spacing:.03em; }
 </style>
 </head>
 <body>
@@ -4508,6 +4543,22 @@ for (let i = 0; i < 130; i++) snow.push({ x:snowRnd(), y:snowRnd(), r:0.7 + snow
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stageText = document.querySelector(".stage-text");
+/* 安卓/微信多半没有系统手写体：量一下候选字体与通用字体的字宽，
+   都量不出差别就说明没有，改衬线斜体（.no-script），别退化成黑体 */
+(function(){
+  try{
+    const c = document.createElement("canvas").getContext("2d");
+    const probe = "Merry Christmas Wig";
+    const widthOf = function(f){ c.font = "72px " + f; return c.measureText(probe).width; };
+    const base = [widthOf("sans-serif"), widthOf("serif"), widthOf("monospace")];
+    const script = ["Snell Roundhand","Apple Chancery","Brush Script MT","Segoe Script","Lucida Handwriting"];
+    const hasScript = script.some(function(f){
+      const w = widthOf('"' + f + '"');
+      return base.every(function(b){ return Math.abs(w-b) > 0.5; });
+    });
+    if (!hasScript) stageText.classList.add("no-script");
+  }catch(e){ /* 量不出来就保持手写体栈，不影响画面 */ }
+})();
 let lastTextLightAt = 0, lastTextLightKey = "";
 /* 祝福文字随灯光变化：颜色取灯色、亮度跟随点亮进度、辉光与树上小灯同频呼吸 */
 function updateTextLight(now){
